@@ -1,16 +1,29 @@
+// validaciones.js - Validaciones, alertas y control de acceso del módulo de administración.
 
-var ROL_ACTUAL = "administrador";
+var ROL_ACTUAL = "";
+
+function establecerRolActual(rol) {
+  ROL_ACTUAL = rol || "";
+}
 
 function validarTexto(valor, nombre, minimo) {
-  if (valor.trim() === "") { return "Escribe " + nombre + "."; }
-  if (valor.trim().length < minimo) { return "Escribe al menos " + minimo + " caracteres en " + nombre + "."; }
+  if (valor.trim() === "") {
+    return "Escribe " + nombre + ".";
+  }
+  if (valor.trim().length < minimo) {
+    return "Escribe al menos " + minimo + " caracteres en " + nombre + ".";
+  }
   return "";
 }
 
 function validarNumero(valor, nombre, minimo, maximo) {
   var n = parseFloat(valor);
-  if (isNaN(n)) { return "Escribe un número en " + nombre + "."; }
-  if (n < minimo || n > maximo) { return "El valor de " + nombre + " debe estar entre " + minimo + " y " + maximo + "."; }
+  if (isNaN(n)) {
+    return "Escribe un número en " + nombre + ".";
+  }
+  if (n < minimo || n > maximo) {
+    return "El valor de " + nombre + " debe estar entre " + minimo + " y " + maximo + ".";
+  }
   return "";
 }
 
@@ -20,7 +33,9 @@ function validarSeleccion(valor, nombre) {
 
 function validarCorreo(valor) {
   var arroba = valor.indexOf("@");
-  if (arroba < 1 || valor.indexOf(".", arroba) === -1 || valor.endsWith(".")) { return "Escribe un correo válido."; }
+  if (arroba < 1 || valor.indexOf(".", arroba) === -1 || valor.endsWith(".")) {
+    return "Escribe un correo válido.";
+  }
   return "";
 }
 
@@ -40,16 +55,26 @@ function limpiarTexto(texto) {
 }
 
 function mostrarAlerta(idContenedor, tipo, texto) {
-  document.getElementById(idContenedor).innerHTML = '<div class="alert alert-' + tipo + '" role="alert">' + texto + "</div>";
+  var cont = document.getElementById(idContenedor);
+  if (!cont) {
+    return;
+  }
+  cont.innerHTML = '<div class="alert alert-' + tipo + '" role="alert">' + texto + "</div>";
 }
 
 function mostrarErrores(idContenedor, errores) {
+  var cont = document.getElementById(idContenedor);
+  if (!cont) {
+    return false;
+  }
   var items = "";
   for (var i = 0; i < errores.length; i++) {
-    if (errores[i] !== "") { items += "<li>" + errores[i] + "</li>"; }
+    if (errores[i] !== "") {
+      items += "<li>" + errores[i] + "</li>";
+    }
   }
   if (items === "") {
-    document.getElementById(idContenedor).innerHTML = "";
+    cont.innerHTML = "";
     return true;
   }
   mostrarAlerta(idContenedor, "danger", '<strong>Revisa estos datos:</strong><ul class="mb-0">' + items + "</ul>");
@@ -70,9 +95,16 @@ function puedeAcceder(rol, pagina) {
 }
 
 function verificarAcceso(pagina) {
-  if (puedeAcceder(ROL_ACTUAL, pagina)) { return true; }
-  document.getElementById("contenido").innerHTML =
-    '<div class="alert alert-danger" role="alert"><strong>Acceso denegado.</strong> Tu rol (' + ROL_ACTUAL +
-    ') no tiene permiso para ver esta página.</div>';
+  if (puedeAcceder(ROL_ACTUAL, pagina)) {
+    return true;
+  }
+  var rolTexto = ROL_ACTUAL !== "" ? ROL_ACTUAL : "sin sesión de administrador";
+  var cont = document.getElementById("contenido");
+  if (cont) {
+    cont.innerHTML =
+      '<div class="alert alert-danger" role="alert"><strong>Acceso denegado.</strong> Tu rol (' +
+      limpiarTexto(rolTexto) +
+      ") no tiene permiso para ver esta página.</div>";
+  }
   return false;
 }
