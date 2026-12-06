@@ -29,9 +29,9 @@ function haceDias(n) { var d = new Date(); d.setDate(d.getDate() - n); return fo
 function fechaCorta(iso) { return iso.substr(8, 2) + "/" + iso.substr(5, 2) + "/" + iso.substr(0, 4); }
 
 var entregas = [
-  { fecha: haceDias(12), material: "papel", peso: 6.5, centro: CENTROS[0], puntos: 65 },
-  { fecha: haceDias(7), material: "plastico", peso: 4, centro: CENTROS[1], puntos: 60 },
-  { fecha: haceDias(2), material: "aluminio", peso: 3.2, centro: CENTROS[0], puntos: 80 }
+  { fecha: haceDias(12), material: "papel", peso: 6.5, centro: CENTROS[0], puntos: 65, notas: "" },
+  { fecha: haceDias(7), material: "plastico", peso: 4, centro: CENTROS[1], puntos: 60, notas: "" },
+  { fecha: haceDias(2), material: "aluminio", peso: 3.2, centro: CENTROS[0], puntos: 80, notas: "" }
 ];
 var canjes = [
   { fecha: haceDias(1), nombre: "Bolsa reutilizable", costo: 150 }
@@ -79,6 +79,7 @@ function totales() {
 
 function llenarSelect(id, valores, etiqueta, textoInicial) {
   var select = document.getElementById(id);
+  select.innerHTML = "";
   var inicial = document.createElement("option");
   inicial.value = "";
   inicial.innerHTML = textoInicial;
@@ -103,20 +104,24 @@ function iniciarRegistrar() {
   document.getElementById("fecha").value = fechaHoy();
   document.getElementById("fecha").max = fechaHoy();
 
+  var listaTarifas = document.getElementById("tarifas");
+  listaTarifas.innerHTML = "";
   for (var i = 0; i < CLAVES.length; i++) {
     var li = document.createElement("li");
     li.innerHTML = nombreMaterial(CLAVES[i]) + ": " + puntosPorKilo(CLAVES[i]) + " pts por kg";
-    document.getElementById("tarifas").appendChild(li);
+    listaTarifas.appendChild(li);
   }
 
   document.getElementById("material").addEventListener("change", vistaPrevia);
   document.getElementById("peso").addEventListener("input", vistaPrevia);
 
-  document.getElementById("btnRegistrar").addEventListener("click", function () {
+  document.getElementById("formEntrega").addEventListener("submit", function (ev) {
+    ev.preventDefault();
     var material = document.getElementById("material").value;
     var kg = parseFloat(document.getElementById("peso").value);
     var centro = document.getElementById("centro").value;
     var fecha = document.getElementById("fecha").value;
+    var notas = document.getElementById("notas").value.trim();
     var errores = [];
 
     if (material === "") { errores.push("Elige el tipo de material."); }
@@ -136,10 +141,20 @@ function iniciarRegistrar() {
     }
 
     var puntos = Math.round(kg * puntosPorKilo(material));
+    entregas.push({
+      fecha: fecha,
+      material: material,
+      peso: kg,
+      centro: centro,
+      puntos: puntos,
+      notas: notas
+    });
+
     mensaje.innerHTML = '<div class="alert alert-success" role="alert">Entrega registrada. Sumaste <strong>' + puntos +
       "</strong> puntos.</div>";
     document.getElementById("formEntrega").reset();
     document.getElementById("fecha").value = fechaHoy();
+    document.getElementById("fecha").max = fechaHoy();
     vistaPrevia();
   });
 }
