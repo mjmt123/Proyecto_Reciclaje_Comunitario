@@ -1,27 +1,7 @@
-// admin.js - Módulo de administración: dashboard, usuarios, materiales,
-// recompensas y reportes.
+// Módulo de administración (jQuery + AJAX).
+// Todas las peticiones van a api/admin_procesar.php con el campo "accion".
 
 var ROLES = ["usuario", "encargado", "administrador"];
-var ZONAS = ["San José", "Alajuela", "Cartago", "Heredia", "Liberia", "Puntarenas", "Limón"];
-var CENTROS_TOTAL = 4;
-
-function dos(n) {
-  return n < 10 ? "0" + n : "" + n;
-}
-
-function formatoFecha(d) {
-  return d.getFullYear() + "-" + dos(d.getMonth() + 1) + "-" + dos(d.getDate());
-}
-
-function fechaHoy() {
-  return formatoFecha(new Date());
-}
-
-function haceDias(n) {
-  var d = new Date();
-  d.setDate(d.getDate() - n);
-  return formatoFecha(d);
-}
 
 function fechaCorta(iso) {
   return iso.substr(8, 2) + "/" + iso.substr(5, 2) + "/" + iso.substr(0, 4);
@@ -36,341 +16,327 @@ function nombreRol(rol) {
   }
 }
 
-var usuarios = [
-  { nombre: "Ana Mora", correo: "ana.mora@ejemplo.com", rol: "administrador", activo: true },
-  { nombre: "Luis Vargas", correo: "luis.vargas@ejemplo.com", rol: "encargado", activo: true },
-  { nombre: "Marta Rojas", correo: "marta.rojas@ejemplo.com", rol: "usuario", activo: true },
-  { nombre: "Carlos Pérez", correo: "carlos.perez@ejemplo.com", rol: "usuario", activo: false },
-  { nombre: "Sofía Jiménez", correo: "sofia.jimenez@ejemplo.com", rol: "usuario", activo: true },
-  { nombre: "Diego Castro", correo: "diego.castro@ejemplo.com", rol: "encargado", activo: false }
-];
-
-var materiales = [
-  { nombre: "Papel", puntos: 10 },
-  { nombre: "Cartón", puntos: 8 },
-  { nombre: "Plástico", puntos: 15 },
-  { nombre: "Vidrio", puntos: 6 },
-  { nombre: "Aluminio", puntos: 25 },
-  { nombre: "Tetra Pak", puntos: 12 }
-];
-
-var comercios = [
-  "Soda La Esquina",
-  "Papelería Verde",
-  "Super Mercado Comunal",
-  "Vivero Altos del Valle",
-  "Centro de copiado Central"
-];
-
-var recompensas = [
-  { nombre: "Café americano gratis", comercio: "Soda La Esquina", costo: 120 },
-  { nombre: "Bolsa reutilizable", comercio: "Super Mercado Comunal", costo: 150 },
-  { nombre: "Libreta ecológica", comercio: "Papelería Verde", costo: 180 },
-  { nombre: "Almuerzo con 20% de descuento", comercio: "Soda La Esquina", costo: 250 },
-  { nombre: "50 copias gratis", comercio: "Centro de copiado Central", costo: 300 },
-  { nombre: "Planta de interior pequeña", comercio: "Vivero Altos del Valle", costo: 400 }
-];
-
-var entregas = [
-  { fecha: haceDias(40), zona: "Heredia", material: "Vidrio", kg: 8 },
-  { fecha: haceDias(33), zona: "San José", material: "Papel", kg: 12.5 },
-  { fecha: haceDias(21), zona: "Alajuela", material: "Plástico", kg: 6 },
-  { fecha: haceDias(14), zona: "Heredia", material: "Aluminio", kg: 3.5 },
-  { fecha: haceDias(10), zona: "San José", material: "Cartón", kg: 15 },
-  { fecha: haceDias(6), zona: "Cartago", material: "Papel", kg: 9 },
-  { fecha: haceDias(4), zona: "San José", material: "Plástico", kg: 7.5 },
-  { fecha: haceDias(3), zona: "Heredia", material: "Tetra Pak", kg: 4 },
-  { fecha: haceDias(1), zona: "Alajuela", material: "Aluminio", kg: 2.8 },
-  { fecha: haceDias(0), zona: "San José", material: "Vidrio", kg: 10 }
-];
-
-function llenarSelectAdmin(id, valores, etiqueta, textoInicial) {
-  var select = document.getElementById(id);
-  if (!select) {
-    return;
-  }
-  select.innerHTML = "";
-  if (textoInicial !== "") {
-    var inicial = document.createElement("option");
-    inicial.value = "";
-    inicial.innerHTML = textoInicial;
-    select.appendChild(inicial);
-  }
-  for (var i = 0; i < valores.length; i++) {
-    var op = document.createElement("option");
-    op.value = valores[i];
-    op.innerHTML = etiqueta(valores[i]);
-    select.appendChild(op);
-  }
+// Muestra un mensaje de éxito o error (alerta de Bootstrap)
+function mostrarMensaje(texto, exito) {
+  $("#mensaje")
+    .empty()
+    .append($("<div>").addClass("alert " + (exito ? "alert-success" : "alert-danger")).attr("role", "alert").text(texto));
 }
 
-function igualAdmin(x) {
-  return x;
+// Envía una acción al servidor y devuelve la respuesta a la función alTerminar
+function enviar(datos, alTerminar) {
+  $.ajax({
+    url: "../api/admin_procesar.php",
+    method: "POST",
+    data: datos,
+    dataType: "json"
+  })
+    .done(function (resp) {
+      // Si la sesión expiró, se vuelve al login
+      if (resp.sesion === false) {
+        window.location.href = "login.html";
+        return;
+      }
+      alTerminar(resp);
+    })
+    .fail(function () {
+      alTerminar({ ok: false, mensaje: "No se pudo conectar con el servidor. Revisa que Apache y MySQL estén encendidos en XAMPP." });
+    });
+}
+
+// Llena un <select> con objetos { id, nombre }
+function llenarSelect(id, lista, textoInicial) {
+  var $select = $("#" + id).empty();
+  if (textoInicial !== "") {
+    $select.append($("<option>").val("").text(textoInicial));
+  }
+  lista.forEach(function (item) {
+    $select.append($("<option>").val(item.id).text(item.nombre));
+  });
+}
+
+// Botón y envío del formulario ejecutan la misma función
+function enlazarFormulario(idBoton, funcion) {
+  $("#" + idBoton).on("click", funcion);
+  $("#" + idBoton).closest("form").on("submit", function (ev) {
+    ev.preventDefault();
+    funcion();
+  });
 }
 
 function agregarAccionesSesionAdmin() {
-  var menu = document.querySelector("header nav");
-  if (!menu) {
+  var $menu = $("header nav");
+  if ($menu.length === 0) {
     return;
   }
-
-  if (!document.getElementById("enlacePerfilAdmin")) {
-    var linkPerfil = document.createElement("a");
-    linkPerfil.id = "enlacePerfilAdmin";
-    linkPerfil.href = "editar-perfil.html";
-    linkPerfil.textContent = "Mi perfil";
-    menu.appendChild(linkPerfil);
+  if ($("#enlacePerfilAdmin").length === 0) {
+    $menu.append($("<a>").attr({ id: "enlacePerfilAdmin", href: "editar-perfil.html" }).text("Mi perfil"));
   }
-
-  if (!document.getElementById("enlaceSalirAdmin")) {
-    var linkSalir = document.createElement("a");
-    linkSalir.id = "enlaceSalirAdmin";
-    linkSalir.href = "#";
-    linkSalir.textContent = "Cerrar sesión";
-    linkSalir.addEventListener("click", function (ev) {
+  if ($("#enlaceSalirAdmin").length === 0) {
+    var $salir = $("<a>").attr({ id: "enlaceSalirAdmin", href: "#" }).text("Cerrar sesión");
+    $salir.on("click", function (ev) {
       ev.preventDefault();
-      fetch("../api/logout.php", { method: "POST", credentials: "same-origin" })
-        .finally(function () {
-          location.href = "login.html";
-        });
+      $.ajax({ url: "../api/logout.php", method: "POST" }).always(function () {
+        window.location.href = "login.html";
+      });
     });
-    menu.appendChild(linkSalir);
+    $menu.append($salir);
   }
 }
 
-function iniciarDashboard() {
-  var activos = 0;
-  var kgMes = 0;
-  var mes = fechaHoy().substr(0, 7);
-  for (var i = 0; i < usuarios.length; i++) {
-    if (usuarios[i].activo) {
-      activos++;
-    }
-  }
-  for (var j = 0; j < entregas.length; j++) {
-    if (entregas[j].fecha.substr(0, 7) === mes) {
-      kgMes += entregas[j].kg;
-    }
-  }
-  document.getElementById("usuariosActivos").innerHTML = activos;
-  document.getElementById("kgMes").innerHTML = kgMes.toFixed(1);
-  document.getElementById("centros").innerHTML = CENTROS_TOTAL;
+/* ---------- Dashboard ---------- */
 
-  var html = "";
-  var limiteInferior = Math.max(0, entregas.length - 5);
-  for (var k = entregas.length - 1; k >= limiteInferior; k--) {
-    html += "<li><span>" + limpiarTexto(entregas[k].material) + ", " + entregas[k].kg + " kg (" +
-      limpiarTexto(entregas[k].zona) + ")</span><span>" + fechaCorta(entregas[k].fecha) + "</span></li>";
-  }
-  document.getElementById("recientes").innerHTML = html || "<li class='text-muted'>No hay actividad reciente.</li>";
+function iniciarDashboard() {
+  enviar({ accion: "dashboard" }, function (resp) {
+    if (!resp.ok) {
+      mostrarMensaje(resp.mensaje, false);
+      return;
+    }
+    $("#usuariosActivos").text(resp.usuarios_activos);
+    $("#kgMes").text(resp.kg_mes.toFixed(1));
+    $("#centros").text(resp.centros);
+
+    var $lista = $("#recientes").empty();
+    if (resp.recientes.length === 0) {
+      $lista.append($("<li>").addClass("text-muted").text("No hay actividad reciente."));
+    }
+    resp.recientes.forEach(function (r) {
+      var estado = r.estado === "Confirmada" ? "" : " · " + r.estado;
+      $lista.append($("<li>")
+        .append($("<span>").text(r.material + ", " + parseFloat(r.kg) + " kg (" + r.zona + ")" + estado))
+        .append($("<span>").text(fechaCorta(r.fecha))));
+    });
+  });
+}
+
+/* ---------- Usuarios y roles ---------- */
+
+function cargarUsuarios() {
+  enviar({ accion: "listar_usuarios" }, function (resp) {
+    if (!resp.ok) {
+      mostrarMensaje(resp.mensaje, false);
+      return;
+    }
+    var $lista = $("#listaUsuarios").empty();
+
+    resp.usuarios.forEach(function (u) {
+      var esYo = (parseInt(u.id, 10) === resp.yo);
+      var $select = $("<select>").addClass("form-select mb-3 selector-rol").attr("id", "rol-" + u.id).attr("data-id", u.id).prop("disabled", esYo);
+      ROLES.forEach(function (r) {
+        $select.append($("<option>").val(r).text(nombreRol(r)).prop("selected", u.rol === r));
+      });
+
+      var $interruptor = $("<input>").attr({ type: "checkbox", role: "switch", id: "act-" + u.id, "data-id": u.id })
+        .addClass("form-check-input interruptor-estado")
+        .prop("checked", parseInt(u.activo, 10) === 1).prop("disabled", esYo);
+
+      var $titulo = $("<h3>").addClass("card-title h5").text(u.nombre);
+      if (esYo) {
+        $titulo.append($("<span>").addClass("text-muted small").text(" (tu cuenta)"));
+      }
+
+      $lista.append($("<div>").addClass("col-md-6").append(
+        $("<article>").addClass("card").append(
+          $("<div>").addClass("card-body")
+            .append($titulo)
+            .append($("<p>").addClass("text-muted small mb-2").text(u.correo))
+            .append($("<label>").addClass("form-label").attr("for", "rol-" + u.id).text("Rol"))
+            .append($select)
+            .append($("<div>").addClass("form-check form-switch")
+              .append($interruptor)
+              .append($("<label>").addClass("form-check-label").attr("for", "act-" + u.id).text("Cuenta activa")))
+        )
+      ));
+    });
+  });
 }
 
 function iniciarUsuarios() {
-  var html = "";
-  for (var i = 0; i < usuarios.length; i++) {
-    var opciones = "";
-    for (var r = 0; r < ROLES.length; r++) {
-      opciones += '<option value="' + ROLES[r] + '"' + (usuarios[i].rol === ROLES[r] ? " selected" : "") + ">" +
-        nombreRol(ROLES[r]) + "</option>";
-    }
-    html += '<div class="col-md-6"><article class="card"><div class="card-body">' +
-      '<h3 class="card-title h5">' + limpiarTexto(usuarios[i].nombre) + "</h3>" +
-      '<p class="text-muted small mb-2">' + limpiarTexto(usuarios[i].correo) + "</p>" +
-      '<label class="form-label" for="rol-' + i + '">Rol</label>' +
-      '<select id="rol-' + i + '" class="form-select mb-3">' + opciones + "</select>" +
-      '<div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="act-' + i + '"' +
-      (usuarios[i].activo ? " checked" : "") + '><label class="form-check-label" for="act-' + i + '">Cuenta activa</label></div>' +
-      "</div></article></div>";
-  }
-  document.getElementById("listaUsuarios").innerHTML = html;
-
-  for (let u = 0; u < usuarios.length; u++) {
-    document.getElementById("rol-" + u).addEventListener("change", function () {
-      usuarios[u].rol = document.getElementById("rol-" + u).value;
-      mostrarAlerta("mensaje", "success", limpiarTexto(usuarios[u].nombre) + " ahora tiene el rol de " + nombreRol(usuarios[u].rol) + ".");
+  // Los controles se crean dinámicamente, por eso se usa delegación de eventos
+  $("#listaUsuarios").on("change", ".selector-rol", function () {
+    enviar({ accion: "cambiar_rol", id: $(this).data("id"), rol: $(this).val() }, function (resp) {
+      mostrarMensaje(resp.mensaje, resp.ok);
+      if (!resp.ok) {
+        cargarUsuarios();
+      }
     });
-    document.getElementById("act-" + u).addEventListener("change", function () {
-      usuarios[u].activo = document.getElementById("act-" + u).checked;
-      mostrarAlerta("mensaje", "success", "La cuenta de " + limpiarTexto(usuarios[u].nombre) +
-        (usuarios[u].activo ? " fue activada." : " fue desactivada."));
+  });
+  $("#listaUsuarios").on("change", ".interruptor-estado", function () {
+    enviar({ accion: "cambiar_estado", id: $(this).data("id"), activo: $(this).is(":checked") ? 1 : 0 }, function (resp) {
+      mostrarMensaje(resp.mensaje, resp.ok);
+      if (!resp.ok) {
+        cargarUsuarios();
+      }
     });
-  }
+  });
+  cargarUsuarios();
 }
 
-function pintarMateriales() {
-  var ul = document.getElementById("listaMateriales");
-  ul.innerHTML = "";
-  for (let i = 0; i < materiales.length; i++) {
-    var li = document.createElement("li");
-    li.innerHTML = "<span>" + limpiarTexto(materiales[i].nombre) + ' <span class="pts">' + materiales[i].puntos + " pts por kg</span></span>" +
-      '<button type="button" id="delMat-' + i + '" class="btn btn-outline-danger btn-sm">Eliminar</button>';
-    ul.appendChild(li);
-    document.getElementById("delMat-" + i).addEventListener("click", function () {
-      var nombre = materiales[i].nombre;
-      materiales.splice(i, 1);
-      pintarMateriales();
-      mostrarAlerta("mensaje", "success", "Se eliminó " + limpiarTexto(nombre) + " del catálogo.");
+/* ---------- Materiales ---------- */
+
+function cargarMateriales() {
+  enviar({ accion: "listar_materiales" }, function (resp) {
+    var $lista = $("#listaMateriales").empty();
+    if (!resp.ok) {
+      mostrarMensaje(resp.mensaje, false);
+      return;
+    }
+    if (resp.materiales.length === 0) {
+      $lista.append($("<li>").addClass("text-muted").text("No hay materiales en el catálogo."));
+    }
+    resp.materiales.forEach(function (m) {
+      $lista.append($("<li>")
+        .append($("<span>").text(m.nombre + " ")
+          .append($("<span>").addClass("pts").text(m.puntos + " pts por kg")))
+        .append($("<button>").attr({ type: "button", "data-id": m.id }).addClass("btn btn-outline-danger btn-sm eliminar-material").text("Eliminar")));
     });
-  }
+  });
 }
 
 function agregarMaterialDesdeFormulario() {
-  var nombre = document.getElementById("nombreMat").value;
-  var puntos = document.getElementById("puntosMat").value;
+  var nombre = $("#nombreMat").val();
+  var puntos = $("#puntosMat").val();
   var errores = [
     validarTexto(nombre, "el nombre", 3),
     validarNumero(puntos, "puntos por kg", 1, 1000)
   ];
-  for (var i = 0; i < materiales.length; i++) {
-    if (materiales[i].nombre.toLowerCase() === nombre.trim().toLowerCase()) {
-      errores.push("Ese material ya existe en el catálogo.");
-    }
-  }
   if (!mostrarErrores("mensaje", errores)) {
     return;
   }
-
-  var nombreLimpio = limpiarTexto(nombre.trim());
-  var puntosNum = parseInt(puntos, 10);
-  materiales.push({ nombre: nombreLimpio, puntos: puntosNum });
-  pintarMateriales();
-  mostrarAlerta("mensaje", "success", "Material agregado: " + nombreLimpio + ", " + puntosNum + " puntos por kg.");
-  document.getElementById("nombreMat").value = "";
-  document.getElementById("puntosMat").value = "";
+  enviar({ accion: "agregar_material", nombre: nombre.trim(), puntos: parseInt(puntos, 10) }, function (resp) {
+    mostrarMensaje(resp.mensaje, resp.ok);
+    if (resp.ok) {
+      $("#nombreMat, #puntosMat").val("");
+      cargarMateriales();
+    }
+  });
 }
 
 function iniciarMateriales() {
-  pintarMateriales();
-  var form = document.querySelector("#contenido form");
-  if (form) {
-    form.addEventListener("submit", function (ev) {
-      ev.preventDefault();
-      agregarMaterialDesdeFormulario();
+  $("#listaMateriales").on("click", ".eliminar-material", function () {
+    enviar({ accion: "eliminar_material", id: $(this).data("id") }, function (resp) {
+      mostrarMensaje(resp.mensaje, resp.ok);
+      cargarMateriales();
     });
-  } else {
-    var btn = document.getElementById("btnAgregarMat");
-    if (btn) {
-      btn.addEventListener("click", agregarMaterialDesdeFormulario);
+  });
+  enlazarFormulario("btnAgregarMat", agregarMaterialDesdeFormulario);
+  cargarMateriales();
+}
+
+/* ---------- Comercios y recompensas ---------- */
+
+function cargarComercios() {
+  enviar({ accion: "listar_comercios" }, function (resp) {
+    if (!resp.ok) {
+      mostrarMensaje(resp.mensaje, false);
+      return;
     }
-  }
-}
-
-function pintarComercios() {
-  var ul = document.getElementById("listaComercios");
-  ul.innerHTML = "";
-  for (var i = 0; i < comercios.length; i++) {
-    var li = document.createElement("li");
-    li.innerHTML = "<span>" + limpiarTexto(comercios[i]) + "</span>";
-    ul.appendChild(li);
-  }
-  llenarSelectAdmin("comercioRec", comercios, igualAdmin, "Selecciona un comercio");
-}
-
-function pintarRecompensas() {
-  var html = "";
-  for (var i = 0; i < recompensas.length; i++) {
-    html += '<div class="col-sm-6 col-lg-4"><article class="card h-100"><div class="card-body d-flex flex-column">' +
-      '<h3 class="card-title h5">' + limpiarTexto(recompensas[i].nombre) + "</h3>" +
-      '<p class="card-text text-muted mb-1">' + limpiarTexto(recompensas[i].comercio) + "</p>" +
-      '<p class="mb-3"><span class="pts">' + recompensas[i].costo + " puntos</span></p>" +
-      '<button type="button" id="delRec-' + i + '" class="btn btn-outline-danger btn-sm mt-auto">Eliminar</button></div></article></div>';
-  }
-  document.getElementById("rejillaRec").innerHTML = html;
-  for (let j = 0; j < recompensas.length; j++) {
-    document.getElementById("delRec-" + j).addEventListener("click", function () {
-      var nombre = recompensas[j].nombre;
-      recompensas.splice(j, 1);
-      pintarRecompensas();
-      mostrarAlerta("mensaje", "success", "Se eliminó la recompensa " + limpiarTexto(nombre) + ".");
+    var $lista = $("#listaComercios").empty();
+    resp.comercios.forEach(function (c) {
+      $lista.append($("<li>").append($("<span>").text(c.nombre)));
     });
-  }
+    var elegido = $("#comercioRec").val();
+    llenarSelect("comercioRec", resp.comercios, "Selecciona un comercio");
+    $("#comercioRec").val(elegido);
+  });
+}
+
+function cargarRecompensas() {
+  enviar({ accion: "listar_recompensas" }, function (resp) {
+    var $rejilla = $("#rejillaRec").empty();
+    if (!resp.ok) {
+      mostrarMensaje(resp.mensaje, false);
+      return;
+    }
+    if (resp.recompensas.length === 0) {
+      $rejilla.append($("<p>").addClass("text-muted").text("No hay recompensas disponibles."));
+    }
+    resp.recompensas.forEach(function (r) {
+      $rejilla.append($("<div>").addClass("col-sm-6 col-lg-4").append(
+        $("<article>").addClass("card h-100").append(
+          $("<div>").addClass("card-body d-flex flex-column")
+            .append($("<h3>").addClass("card-title h5").text(r.nombre))
+            .append($("<p>").addClass("card-text text-muted mb-1").text(r.comercio))
+            .append($("<p>").addClass("mb-3").append($("<span>").addClass("pts").text(r.costo + " puntos")))
+            .append($("<button>").attr({ type: "button", "data-id": r.id }).addClass("btn btn-outline-danger btn-sm mt-auto eliminar-recompensa").text("Eliminar"))
+        )
+      ));
+    });
+  });
 }
 
 function agregarComercioDesdeFormulario() {
-  var nombre = document.getElementById("nombreComercio").value;
-  var errores = [validarTexto(nombre, "el nombre del comercio", 3)];
-  for (var i = 0; i < comercios.length; i++) {
-    if (comercios[i].toLowerCase() === nombre.trim().toLowerCase()) {
-      errores.push("Ese comercio ya está registrado.");
-    }
-  }
-  if (!mostrarErrores("mensaje", errores)) {
+  var nombre = $("#nombreComercio").val();
+  if (!mostrarErrores("mensaje", [validarTexto(nombre, "el nombre del comercio", 3)])) {
     return;
   }
-  var nombreLimpio = limpiarTexto(nombre.trim());
-  comercios.push(nombreLimpio);
-  pintarComercios();
-  mostrarAlerta("mensaje", "success", "Comercio agregado: " + nombreLimpio + ".");
-  document.getElementById("nombreComercio").value = "";
+  enviar({ accion: "agregar_comercio", nombre: nombre.trim() }, function (resp) {
+    mostrarMensaje(resp.mensaje, resp.ok);
+    if (resp.ok) {
+      $("#nombreComercio").val("");
+      cargarComercios();
+    }
+  });
 }
 
 function agregarRecompensaDesdeFormulario() {
-  var nombre = document.getElementById("nombreRec").value;
-  var comercio = document.getElementById("comercioRec").value;
-  var costo = document.getElementById("costoRec").value;
+  var nombre = $("#nombreRec").val();
+  var comercio = $("#comercioRec").val();
+  var categoria = $("#categoriaRec").val();
+  var costo = $("#costoRec").val();
   var errores = [
     validarTexto(nombre, "el nombre de la recompensa", 3),
     validarSeleccion(comercio, "un comercio aliado"),
+    validarSeleccion(categoria, "una categoría"),
     validarNumero(costo, "el costo en puntos", 1, 10000)
   ];
   if (!mostrarErrores("mensaje", errores)) {
     return;
   }
-  var nombreLimpio = limpiarTexto(nombre.trim());
-  recompensas.push({ nombre: nombreLimpio, comercio: comercio, costo: parseInt(costo, 10) });
-  pintarRecompensas();
-  mostrarAlerta("mensaje", "success", "Recompensa agregada: " + nombreLimpio + ".");
-  document.getElementById("nombreRec").value = "";
-  document.getElementById("costoRec").value = "";
-  document.getElementById("comercioRec").value = "";
+  enviar({
+    accion: "agregar_recompensa",
+    nombre: nombre.trim(),
+    comercio_id: comercio,
+    categoria: categoria,
+    costo: parseInt(costo, 10)
+  }, function (resp) {
+    mostrarMensaje(resp.mensaje, resp.ok);
+    if (resp.ok) {
+      $("#nombreRec, #costoRec").val("");
+      $("#comercioRec, #categoriaRec").val("");
+      cargarRecompensas();
+    }
+  });
 }
 
 function iniciarRecompensas() {
-  pintarComercios();
-  pintarRecompensas();
-
-  var formularios = document.querySelectorAll("#contenido form");
-  if (formularios[0]) {
-    formularios[0].addEventListener("submit", function (ev) {
-      ev.preventDefault();
-      agregarComercioDesdeFormulario();
+  $("#rejillaRec").on("click", ".eliminar-recompensa", function () {
+    enviar({ accion: "eliminar_recompensa", id: $(this).data("id") }, function (resp) {
+      mostrarMensaje(resp.mensaje, resp.ok);
+      cargarRecompensas();
     });
-  } else {
-    var btnComercio = document.getElementById("btnAgregarComercio");
-    if (btnComercio) {
-      btnComercio.addEventListener("click", agregarComercioDesdeFormulario);
-    }
-  }
-
-  if (formularios[1]) {
-    formularios[1].addEventListener("submit", function (ev) {
-      ev.preventDefault();
-      agregarRecompensaDesdeFormulario();
-    });
-  } else {
-    var btnRec = document.getElementById("btnAgregarRec");
-    if (btnRec) {
-      btnRec.addEventListener("click", agregarRecompensaDesdeFormulario);
-    }
-  }
+  });
+  enlazarFormulario("btnAgregarComercio", agregarComercioDesdeFormulario);
+  enlazarFormulario("btnAgregarRec", agregarRecompensaDesdeFormulario);
+  cargarComercios();
+  cargarRecompensas();
 }
 
-function pasaFiltro(e, desde, hasta, zona, material) {
-  return (desde === "" || e.fecha >= desde) &&
-    (hasta === "" || e.fecha <= hasta) &&
-    (zona === "" || e.zona === zona) &&
-    (material === "" || e.material === material);
+/* ---------- Reportes ---------- */
+
+function tarjetaReporte(titulo, filas) {
+  var $ul = $("<ul>").addClass("lista-simple");
+  filas.forEach(function (f) {
+    $ul.append($("<li>")
+      .append($("<span>").text(f.nombre))
+      .append($("<span>").addClass("pts").text(parseFloat(f.kg).toFixed(1) + " kg")));
+  });
+  return $("<div>").addClass("card card-body mb-3").append($("<h2>").addClass("h5").text(titulo)).append($ul);
 }
 
 function generarReporteDesdeFormulario() {
-  var desde = document.getElementById("desde").value;
-  var hasta = document.getElementById("hasta").value;
-  var zona = document.getElementById("zona").value;
-  var material = document.getElementById("material").value;
-  var nombres = [];
-  for (var m = 0; m < materiales.length; m++) {
-    nombres.push(materiales[m].nombre);
-  }
+  var desde = $("#desde").val();
+  var hasta = $("#hasta").val();
 
   var errores = [];
   if (desde !== "" && hasta !== "" && desde > hasta) {
@@ -380,57 +346,47 @@ function generarReporteDesdeFormulario() {
     return;
   }
 
-  var total = 0;
-  var cantidad = 0;
-  for (var i = 0; i < entregas.length; i++) {
-    if (pasaFiltro(entregas[i], desde, hasta, zona, material)) {
-      cantidad++;
-      total += entregas[i].kg;
+  enviar({
+    accion: "reporte",
+    desde: desde,
+    hasta: hasta,
+    zona_id: $("#zona").val(),
+    material_id: $("#material").val()
+  }, function (resp) {
+    var $resultado = $("#resultado").empty();
+    if (!resp.ok) {
+      mostrarMensaje(resp.mensaje, false);
+      return;
     }
-  }
-  if (cantidad === 0) {
-    document.getElementById("resultado").innerHTML = '<div class="alert alert-secondary">No hay entregas con esos filtros.</div>';
-    return;
-  }
-
-  var detalle = "";
-  for (var j = 0; j < nombres.length; j++) {
-    var suma = 0;
-    for (var k = 0; k < entregas.length; k++) {
-      if (entregas[k].material === nombres[j] && pasaFiltro(entregas[k], desde, hasta, zona, material)) {
-        suma += entregas[k].kg;
-      }
+    if (resp.cantidad === 0) {
+      $resultado.append($("<div>").addClass("alert alert-secondary").text("No hay entregas con esos filtros."));
+      return;
     }
-    if (suma > 0) {
-      detalle += "<li><span>" + limpiarTexto(nombres[j]) + '</span><span class="pts">' + suma.toFixed(1) + " kg</span></li>";
-    }
-  }
-  document.getElementById("resultado").innerHTML =
-    '<div class="alert alert-success">Entregas: <strong>' + cantidad + "</strong>. Material total: <strong>" + total.toFixed(1) + " kg</strong>.</div>" +
-    '<div class="card card-body"><h2 class="h5">Kilogramos por material</h2><ul class="lista-simple">' + detalle + "</ul></div>";
+    $resultado
+      .append($("<div>").addClass("alert alert-success")
+        .append("Entregas: ").append($("<strong>").text(resp.cantidad))
+        .append(". Material total: ").append($("<strong>").text(resp.total_kg.toFixed(1) + " kg"))
+        .append(". Puntos otorgados: ").append($("<strong>").text(resp.total_puntos)).append("."))
+      .append(tarjetaReporte("Kilogramos por material", resp.por_material))
+      .append(tarjetaReporte("Kilogramos por zona", resp.por_zona));
+  });
 }
 
 function iniciarReportes() {
-  llenarSelectAdmin("zona", ZONAS, igualAdmin, "Todas las zonas");
-  var nombres = [];
-  for (var m = 0; m < materiales.length; m++) {
-    nombres.push(materiales[m].nombre);
-  }
-  llenarSelectAdmin("material", nombres, igualAdmin, "Todos los materiales");
-
-  var form = document.querySelector("#contenido form");
-  if (form) {
-    form.addEventListener("submit", function (ev) {
-      ev.preventDefault();
-      generarReporteDesdeFormulario();
-    });
-  } else {
-    var btnGenerar = document.getElementById("btnGenerar");
-    if (btnGenerar) {
-      btnGenerar.addEventListener("click", generarReporteDesdeFormulario);
+  enviar({ accion: "listar_zonas" }, function (resp) {
+    if (resp.ok) {
+      llenarSelect("zona", resp.zonas, "Todas las zonas");
     }
-  }
+  });
+  enviar({ accion: "listar_materiales" }, function (resp) {
+    if (resp.ok) {
+      llenarSelect("material", resp.materiales, "Todos los materiales");
+    }
+  });
+  enlazarFormulario("btnGenerar", generarReporteDesdeFormulario);
 }
+
+/* ---------- Arranque ---------- */
 
 function iniciarModuloAdmin() {
   var pagina = document.body.id.replace("admin-", "");
@@ -447,21 +403,19 @@ function iniciarModuloAdmin() {
   }
 }
 
-document.addEventListener("DOMContentLoaded", function () {
-  fetch("../api/sesion.php", { credentials: "same-origin" })
-    .then(function (resp) {
-      return resp.json();
-    })
-    .then(function (data) {
+$(function () {
+  // Primero se confirma la sesión y el rol; si no es administrador, se vuelve al login
+  $.ajax({ url: "../api/sesion.php", dataType: "json" })
+    .done(function (data) {
       var rol = data && data.ok && data.usuario && data.usuario.rol ? data.usuario.rol : "";
       if (rol !== "administrador") {
-        location.replace("login.html");
+        window.location.replace("login.html");
         return;
       }
       establecerRolActual(rol);
       iniciarModuloAdmin();
     })
-    .catch(function () {
-      location.replace("login.html");
+    .fail(function () {
+      window.location.replace("login.html");
     });
 });
