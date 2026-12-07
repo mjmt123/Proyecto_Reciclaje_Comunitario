@@ -1,111 +1,149 @@
-// Pantallas del módulo de gestión de usuarios.
-// Mientras no exista el Back End (PHP y MySQL), los datos se guardan en el
-// navegador (localStorage) solo para simular registro, sesión y recuperación.
+// recuperar contraseña y perfil. Habla con la API PHP de la carpeta api/.
+// Requiere abrir el sitio desde XAMPP (http://localhost/...), no con doble clic.
 
-var ZONAS = ["San José", "Alajuela", "Cartago", "Heredia", "Liberia", "Puntarenas", "Limón"];
-var CLAVE_USUARIOS = "rc_usuarios";
-var CLAVE_SESION = "rc_sesion";
-var CLAVE_RECUPERACION = "rc_recuperacion";
+/* ---------- Comunicación con la API ---------- */
+function rutaApi(archivo) {
+  return (document.body.id === "pagina-inicio" ? "api/" : "../api/") + archivo;
+}
 
-/* ---------- Almacenamiento ---------- */
-function leerJSON(clave, porDefecto) {
-  try {
-    var datos = localStorage.getItem(clave);
-    return datos ? JSON.parse(datos) : porDefecto;
-  } catch (e) {
-    return porDefecto;
+function armarCuerpoPost(datos) {
+  var params = new URLSearchParams();
+  var claves = Object.keys(datos);
+  for (var i = 0; i < claves.length; i++) {
+    var k = claves[i];
+    var v = datos[k];
+    if (v !== undefined && v !== null) {
+      params.append(k, typeof v === "boolean" ? (v ? "1" : "0") : String(v));
+    }
   }
+  return params.toString();
 }
-function guardarJSON(clave, valor) {
-  try {
-    localStorage.setItem(clave, JSON.stringify(valor));
-    return true;
-  } catch (e) {
-    return false;
+
+// Sin "datos" hace una consulta (GET); con "datos" los envía (POST).
+function llamarApi(archivo, datos) {
+  var opciones = {};
+  if (datos !== undefined) {
+    opciones = {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8" },
+      body: armarCuerpoPost(datos)
+    };
   }
-}
-function quitarClave(clave) {
-  try { localStorage.removeItem(clave); } catch (e) { }
+  return fetch(rutaApi(archivo), opciones)
+    .then(function (respuesta) {
+      return respuesta.json();
+    })
+    .catch(function () {
+      return {
+        ok: false,
+        error: "No se pudo conectar con el servidor. Revisa que XAMPP (Apache y MySQL) esté encendido."
+      };
+    });
 }
 
-/* ---------- Usuarios y sesión ---------- */
-function leerUsuarios() { return leerJSON(CLAVE_USUARIOS, []); }
-function guardarUsuarios(lista) { return guardarJSON(CLAVE_USUARIOS, lista); }
-
-function buscarUsuario(correo) {
-  var lista = leerUsuarios();
-  for (var i = 0; i < lista.length; i++) {
-    if (lista[i].correo.toLowerCase() === correo.toLowerCase()) { return i; }
+function listaErrores(r) {
+  if (r && Array.isArray(r.errores) && r.errores.length > 0) {
+    return r.errores;
   }
-  return -1;
-}
-function correoRegistrado(correo) { return buscarUsuario(correo) !== -1; }
-
-function sesionActual() {
-  var correo = leerJSON(CLAVE_SESION, null);
-  if (correo === null) { return null; }
-  var i = buscarUsuario(correo);
-  return i === -1 ? null : leerUsuarios()[i];
+  if (r && r.error) {
+    return [r.error];
+  }
+  return ["Ocurrió un error. Intenta de nuevo."];
 }
 
-/* ---------- Validaciones ---------- */
+/* ---------- Validaciones rápidas (el servidor vuelve a validar todo) ---------- */
 function correoValido(correo) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo);
 }
+
 function validarNombre(nombre) {
-  if (nombre.length < 3) { return "Escribe tu nombre completo (mínimo 3 letras)."; }
-  if (/\d/.test(nombre)) { return "El nombre no puede contener números."; }
+  if (nombre.length < 3) {
+    return "Escribe tu nombre completo (mínimo 3 letras).";
+  }
+  if (/[0-9]/.test(nombre)) {
+    return "El nombre no puede contener números.";
+  }
   return "";
 }
+
 function validarClave(clave, clave2) {
-  if (clave.length < 8) { return "La contraseña debe tener al menos 8 caracteres."; }
-  if (!/[A-Za-z]/.test(clave) || !/[0-9]/.test(clave)) { return "La contraseña debe combinar letras y números."; }
-  if (clave !== clave2) { return "Las contraseñas no coinciden."; }
+  if (clave.length < 8) {
+    return "La contraseña debe tener al menos 8 caracteres.";
+  }
+  if (!/[A-Za-z]/.test(clave) || !/[0-9]/.test(clave)) {
+    return "La contraseña debe combinar letras y números.";
+  }
+  if (clave !== clave2) {
+    return "Las contraseñas no coinciden.";
+  }
   return "";
 }
 
 /* ---------- Mensajes y utilidades de pantalla ---------- */
 function mostrarErrores(errores) {
   var items = "";
-  for (var e = 0; e < errores.length; e++) { items += "<li>" + errores[e] + "</li>"; }
+  for (var e = 0; e < errores.length; e++) {
+    if (errores[e] !== "") {
+      items += "<li>" + errores[e] + "</li>";
+    }
+  }
   document.getElementById("mensaje").innerHTML =
     '<div class="alert alert-danger" role="alert"><strong>Revisa estos datos:</strong><ul class="mb-0">' + items + "</ul></div>";
 }
+
 function mostrarMensaje(tipo, html) {
-  document.getElementById("mensaje").innerHTML = '<div class="alert alert-' + tipo + '" role="alert">' + html + "</div>";
+  document.getElementById("mensaje").innerHTML =
+    '<div class="alert alert-' + tipo + '" role="alert">' + html + "</div>";
 }
+
+// Llena el select con las zonas de la base de datos. Devuelve la promesa para poder esperarla.
 function llenarZonas(id, textoInicial) {
-  var select = document.getElementById(id);
-  var inicial = document.createElement("option");
-  inicial.value = "";
-  inicial.innerHTML = textoInicial;
-  select.appendChild(inicial);
-  for (var i = 0; i < ZONAS.length; i++) {
-    var op = document.createElement("option");
-    op.value = ZONAS[i];
-    op.innerHTML = ZONAS[i];
-    select.appendChild(op);
-  }
+  return llamarApi("zonas.php").then(function (r) {
+    var select = document.getElementById(id);
+    select.innerHTML = "";
+    var inicial = document.createElement("option");
+    inicial.value = "";
+    inicial.innerHTML = textoInicial;
+    select.appendChild(inicial);
+    if (!r.ok || !Array.isArray(r.zonas)) {
+      return;
+    }
+    for (var i = 0; i < r.zonas.length; i++) {
+      var op = document.createElement("option");
+      op.value = r.zonas[i].id;
+      op.textContent = r.zonas[i].nombre;
+      select.appendChild(op);
+    }
+  });
 }
+
 function activarMostrarClave(idCheck, idsCampos) {
-  document.getElementById(idCheck).addEventListener("change", function () {
+  var check = document.getElementById(idCheck);
+  if (!check) {
+    return;
+  }
+  check.addEventListener("change", function () {
     var tipo = this.checked ? "text" : "password";
     for (var i = 0; i < idsCampos.length; i++) {
-      document.getElementById(idsCampos[i]).type = tipo;
+      var campo = document.getElementById(idsCampos[i]);
+      if (campo) {
+        campo.type = tipo;
+      }
     }
   });
 }
 
 /* ---------- Página de inicio ---------- */
 function iniciarInicio() {
-  var usuario = sesionActual();
-  if (usuario !== null) {
-    document.getElementById("saludo").textContent =
-      "Hola, " + usuario.nombre.split(" ")[0] + ". ¡Qué bueno verte de nuevo!";
-  }
+  llamarApi("sesion.php").then(function (r) {
+    var saludo = document.getElementById("saludo");
+    if (saludo && r.ok && r.usuario) {
+      saludo.textContent = "Hola, " + r.usuario.nombre.split(" ")[0] + ". ¡Qué bueno verte de nuevo!";
+    }
+  });
 }
 
-/* ---------- Registro ---------- */
+/* ---------- Registro (HU-01) ---------- */
 function iniciarRegistro() {
   llenarZonas("zona", "Selecciona tu zona");
   activarMostrarClave("verClave", ["clave", "clave2"]);
@@ -118,40 +156,54 @@ function iniciarRegistro() {
     var direccion = document.getElementById("direccion").value.trim();
     var clave = document.getElementById("clave").value;
     var clave2 = document.getElementById("clave2").value;
+    var acepto = document.getElementById("acepto").checked;
     var errores = [];
 
     var errNombre = validarNombre(nombre);
-    if (errNombre !== "") { errores.push(errNombre); }
-
-    if (correo === "") { errores.push("Escribe tu correo electrónico."); }
-    else if (!correoValido(correo)) { errores.push("El correo no tiene un formato válido (ejemplo: nombre@correo.com)."); }
-    else if (correoRegistrado(correo)) { errores.push("Ese correo ya tiene una cuenta. Inicia sesión."); }
-
-    if (zona === "") { errores.push("Elige tu zona."); }
-
+    if (errNombre !== "") {
+      errores.push(errNombre);
+    }
+    if (correo === "") {
+      errores.push("Escribe tu correo electrónico.");
+    } else if (!correoValido(correo)) {
+      errores.push("El correo no tiene un formato válido (ejemplo: nombre@correo.com).");
+    }
+    if (zona === "") {
+      errores.push("Elige tu zona.");
+    }
     var errClave = validarClave(clave, clave2);
-    if (errClave !== "") { errores.push(errClave); }
-
-    if (!document.getElementById("acepto").checked) { errores.push("Debes aceptar el uso de tus datos para continuar."); }
+    if (errClave !== "") {
+      errores.push(errClave);
+    }
+    if (!acepto) {
+      errores.push("Debes aceptar el uso de tus datos para continuar.");
+    }
 
     if (errores.length > 0) {
       mostrarErrores(errores);
       return;
     }
 
-    var lista = leerUsuarios();
-    lista.push({ nombre: nombre, correo: correo, zona: zona, direccion: direccion, clave: clave, rol: "usuario" });
-    if (!guardarUsuarios(lista)) {
-      mostrarErrores(["No se pudo guardar la cuenta en este navegador. Intenta de nuevo."]);
-      return;
-    }
-
-    mostrarMensaje("success", '<strong>Cuenta creada.</strong> Ya puedes <a href="login.html">iniciar sesión</a>.');
-    document.getElementById("formRegistro").reset();
+    llamarApi("registro.php", {
+      nombre: nombre,
+      correo: correo,
+      zona_id: zona,
+      direccion: direccion,
+      clave: clave,
+      clave2: clave2,
+      acepto: acepto ? "1" : "0"
+    }).then(function (r) {
+      if (!r.ok) {
+        mostrarErrores(listaErrores(r));
+        return;
+      }
+      mostrarMensaje("success", '<strong>Cuenta creada.</strong> Ya puedes <a href="login.html">iniciar sesión</a>.');
+      document.getElementById("formRegistro").reset();
+    });
   });
 }
 
-/* ---------- Inicio de sesión ---------- */
+/* ---------- Inicio de sesión (HU-02) ---------- */
 function iniciarLogin() {
   activarMostrarClave("verClave", ["claveLogin"]);
 
@@ -161,27 +213,34 @@ function iniciarLogin() {
     var clave = document.getElementById("claveLogin").value;
     var errores = [];
 
-    if (correo === "") { errores.push("Escribe tu correo electrónico."); }
-    else if (!correoValido(correo)) { errores.push("El correo no tiene un formato válido."); }
-    if (clave === "") { errores.push("Escribe tu contraseña."); }
+    if (correo === "") {
+      errores.push("Escribe tu correo electrónico.");
+    } else if (!correoValido(correo)) {
+      errores.push("El correo no tiene un formato válido.");
+    }
+    if (clave === "") {
+      errores.push("Escribe tu contraseña.");
+    }
 
     if (errores.length > 0) {
       mostrarErrores(errores);
       return;
     }
 
-    var i = buscarUsuario(correo);
-    if (i === -1 || leerUsuarios()[i].clave !== clave) {
-      mostrarErrores(["Correo o contraseña incorrectos."]);
-      return;
-    }
-
-    guardarJSON(CLAVE_SESION, leerUsuarios()[i].correo);
-    location.href = "mis-puntos.html";
+    llamarApi("login.php", {
+      correo: correo,
+      clave: clave
+    }).then(function (r) {
+      if (!r.ok) {
+        mostrarErrores(listaErrores(r));
+        return;
+      }
+      location.href = r.destino;
+    });
   });
 }
 
-/* ---------- Recuperar contraseña ---------- */
+/* ---------- Recuperar contraseña (HU-03) ---------- */
 function iniciarRecuperar() {
   activarMostrarClave("verClave", ["claveNueva", "claveNueva2"]);
 
@@ -189,18 +248,31 @@ function iniciarRecuperar() {
   document.getElementById("formSolicitar").addEventListener("submit", function (ev) {
     ev.preventDefault();
     var correo = document.getElementById("correoRec").value.trim();
-    if (correo === "") { mostrarErrores(["Escribe tu correo electrónico."]); return; }
-    if (!correoValido(correo)) { mostrarErrores(["El correo no tiene un formato válido."]); return; }
-
-    var texto = "Si el correo está registrado, enviaremos un código de verificación válido por 15 minutos.";
-    if (correoRegistrado(correo)) {
-      var codigo = String(Math.floor(100000 + Math.random() * 900000));
-      guardarJSON(CLAVE_RECUPERACION, { correo: correo, codigo: codigo, expira: new Date().getTime() + 15 * 60 * 1000 });
-      // Solo para la demostración: con el Back End el código llegará por correo.
-      texto += '<br><small>Modo demostración: tu código es <strong>' + codigo + "</strong>.</small>";
+    if (correo === "") {
+      mostrarErrores(["Escribe tu correo electrónico."]);
+      return;
     }
-    mostrarMensaje("info", texto);
-    document.getElementById("formRestablecer").classList.remove("d-none");
+    if (!correoValido(correo)) {
+      mostrarErrores(["El correo no tiene un formato válido."]);
+      return;
+    }
+
+    llamarApi("recuperar.php", {
+      accion: "solicitar",
+      correo: correo
+    }).then(function (r) {
+      if (!r.ok) {
+        mostrarErrores(listaErrores(r));
+        return;
+      }
+      var texto = r.mensaje;
+      // Solo en modo demostración (XAMPP no envía correos): la API devuelve el código.
+      if (r.codigo_demo) {
+        texto += "<br><small>Modo demostración: tu código es <strong>" + r.codigo_demo + "</strong>.</small>";
+      }
+      mostrarMensaje("info", texto);
+      document.getElementById("formRestablecer").classList.remove("d-none");
+    });
   });
 
   // Paso 2: validar el código y cambiar la contraseña
@@ -212,56 +284,61 @@ function iniciarRecuperar() {
     var clave2 = document.getElementById("claveNueva2").value;
     var errores = [];
 
-    var rec = leerJSON(CLAVE_RECUPERACION, null);
-    if (codigo === "") { errores.push("Escribe el código de verificación."); }
-    else if (rec === null || rec.correo.toLowerCase() !== correo.toLowerCase() ||
-      rec.codigo !== codigo || new Date().getTime() > rec.expira) {
-      errores.push("El código es incorrecto o ya venció.");
+    if (codigo === "") {
+      errores.push("Escribe el código de verificación.");
     }
-
     var errClave = validarClave(clave, clave2);
-    if (errClave !== "") { errores.push(errClave); }
-
+    if (errClave !== "") {
+      errores.push(errClave);
+    }
     if (errores.length > 0) {
       mostrarErrores(errores);
       return;
     }
 
-    var lista = leerUsuarios();
-    var i = buscarUsuario(correo);
-    lista[i].clave = clave;
-    guardarUsuarios(lista);
-    quitarClave(CLAVE_RECUPERACION);
-
-    mostrarMensaje("success", '<strong>Contraseña actualizada.</strong> Ya puedes <a href="login.html">iniciar sesión</a>.');
-    document.getElementById("formRestablecer").reset();
-    document.getElementById("formRestablecer").classList.add("d-none");
-    document.getElementById("formSolicitar").reset();
+    llamarApi("recuperar.php", {
+      accion: "restablecer",
+      correo: correo,
+      codigo: codigo,
+      clave: clave,
+      clave2: clave2
+    }).then(function (r) {
+      if (!r.ok) {
+        mostrarErrores(listaErrores(r));
+        return;
+      }
+      mostrarMensaje("success", '<strong>Contraseña actualizada.</strong> Ya puedes <a href="login.html">iniciar sesión</a>.');
+      document.getElementById("formRestablecer").reset();
+      document.getElementById("formRestablecer").classList.add("d-none");
+      document.getElementById("formSolicitar").reset();
+    });
   });
 }
 
-/* ---------- Editar perfil ---------- */
+/* ---------- Editar perfil y cerrar sesión (HU-04 y HU-05) ---------- */
 function iniciarPerfil() {
-  var usuario = sesionActual();
   var form = document.getElementById("formPerfil");
-
-  if (usuario === null) {
-    form.classList.add("d-none");
-    mostrarMensaje("warning", 'Debes <a href="login.html">iniciar sesión</a> para ver tu perfil.');
-    return;
-  }
-
-  llenarZonas("zonaPerfil", "Selecciona tu zona");
   activarMostrarClave("verClave", ["claveActual", "claveNueva", "claveNueva2"]);
-  document.getElementById("correoPerfil").value = usuario.correo;
-  document.getElementById("nombrePerfil").value = usuario.nombre;
-  document.getElementById("zonaPerfil").value = usuario.zona;
-  document.getElementById("direccionPerfil").value = usuario.direccion;
-  document.getElementById("saludoPerfil").textContent = "Sesión iniciada como " + usuario.nombre + ".";
+
+  llenarZonas("zonaPerfil", "Selecciona tu zona").then(function () {
+    return llamarApi("perfil.php");
+  }).then(function (r) {
+    if (!r.ok) {
+      form.classList.add("d-none");
+      mostrarMensaje("warning", 'Debes <a href="login.html">iniciar sesión</a> para ver tu perfil.');
+      return;
+    }
+    document.getElementById("correoPerfil").value = r.perfil.correo;
+    document.getElementById("nombrePerfil").value = r.perfil.nombre;
+    document.getElementById("zonaPerfil").value = r.perfil.zona_id;
+    document.getElementById("direccionPerfil").value = r.perfil.direccion === null ? "" : r.perfil.direccion;
+    document.getElementById("saludoPerfil").textContent = "Sesión iniciada como " + r.perfil.nombre + ".";
+  });
 
   document.getElementById("btnSalir").addEventListener("click", function () {
-    quitarClave(CLAVE_SESION);
-    location.href = "login.html";
+    llamarApi("logout.php", {}).then(function () {
+      location.href = "login.html";
+    });
   });
 
   form.addEventListener("submit", function (ev) {
@@ -275,43 +352,128 @@ function iniciarPerfil() {
     var errores = [];
 
     var errNombre = validarNombre(nombre);
-    if (errNombre !== "") { errores.push(errNombre); }
-    if (zona === "") { errores.push("Elige tu zona."); }
+    if (errNombre !== "") {
+      errores.push(errNombre);
+    }
+    if (zona === "") {
+      errores.push("Elige tu zona.");
+    }
 
     var cambiaClave = actual !== "" || nueva !== "" || nueva2 !== "";
     if (cambiaClave) {
-      if (actual !== usuario.clave) { errores.push("La contraseña actual no es correcta."); }
-      else {
-        var errClave = validarClave(nueva, nueva2);
-        if (errClave !== "") { errores.push(errClave); }
-        else if (nueva === actual) { errores.push("La nueva contraseña debe ser distinta a la actual."); }
+      var errClave = validarClave(nueva, nueva2);
+      if (actual === "") {
+        errores.push("Escribe tu contraseña actual.");
+      }
+      if (errClave !== "") {
+        errores.push(errClave);
       }
     }
-
     if (errores.length > 0) {
       mostrarErrores(errores);
       return;
     }
 
-    var lista = leerUsuarios();
-    var i = buscarUsuario(usuario.correo);
-    lista[i].nombre = nombre;
-    lista[i].zona = zona;
-    lista[i].direccion = direccion;
-    if (cambiaClave) { lista[i].clave = nueva; }
-    if (!guardarUsuarios(lista)) {
-      mostrarErrores(["No se pudieron guardar los cambios. Intenta de nuevo."]);
+    llamarApi("perfil.php", {
+      nombre: nombre,
+      zona_id: zona,
+      direccion: direccion,
+      clave_actual: actual,
+      clave_nueva: nueva,
+      clave_nueva2: nueva2
+    }).then(function (r) {
+      if (!r.ok) {
+        mostrarErrores(listaErrores(r));
+        return;
+      }
+      document.getElementById("saludoPerfil").textContent = "Sesión iniciada como " + r.nombre + ".";
+      document.getElementById("claveActual").value = "";
+      document.getElementById("claveNueva").value = "";
+      document.getElementById("claveNueva2").value = "";
+      mostrarMensaje("success", r.mensaje);
+    });
+  });
+}
+
+/* ---------- Actualizar barra de navegación y proteger páginas ---------- */
+function actualizarMenuSesion() {
+  var menu = document.querySelector("header.encabezado nav.menu");
+  var paginasPrivadas = [
+    "registrar-entrega.html",
+    "historial-entregas.html",
+    "mis-puntos.html",
+    "catalogo-recompensas.html",
+    "editar-perfil.html"
+  ];
+  var rutaActual = location.pathname.split("/").pop();
+
+  llamarApi("sesion.php").then(function (r) {
+    var logueado = r && r.ok && r.usuario;
+var rolActual = logueado && r.usuario.rol ? r.usuario.rol : "";
+    if (rutaActual === "centros.html" && rolActual !== "encargado" && rolActual !== "administrador") {
+      var botonesCentros = document.querySelectorAll("main a, main button");
+      for (var b = 0; b < botonesCentros.length; b++) {
+        var textoBtn = (botonesCentros[b].textContent || "").trim();
+        if (textoBtn === "Registrar centro" || textoBtn === "Panel del encargado") {
+          botonesCentros[b].style.display = "none";
+        }
+      }
+    }
+    if (!logueado) {
+      if (paginasPrivadas.indexOf(rutaActual) !== -1) {
+        location.replace("login.html");
+        return;
+      }
+      if (menu) {
+        var enlacesPub = menu.querySelectorAll("a");
+        for (var i = 0; i < enlacesPub.length; i++) {
+          var hrefPub = enlacesPub[i].getAttribute("href") || "";
+          for (var p = 0; p < paginasPrivadas.length; p++) {
+            if (hrefPub.indexOf(paginasPrivadas[p]) !== -1) {
+              enlacesPub[i].style.display = "none";
+            }
+          }
+        }
+      }
       return;
     }
 
-    usuario = lista[i];
-    document.getElementById("saludoPerfil").textContent = "Sesión iniciada como " + usuario.nombre + ".";
-    document.getElementById("claveActual").value = "";
-    document.getElementById("claveNueva").value = "";
-    document.getElementById("claveNueva2").value = "";
-    mostrarMensaje("success", "Tus datos se actualizaron correctamente.");
+    if (!menu) {
+      return;
+    }
+    var enlaces = menu.querySelectorAll("a");
+    for (var j = 0; j < enlaces.length; j++) {
+      var href = enlaces[j].getAttribute("href") || "";
+      if (href.indexOf("login.html") !== -1 || href.indexOf("registro.html") !== -1) {
+        enlaces[j].style.display = "none";
+      }
+    }
+    if (!document.getElementById("enlaceCerrarSesionMenu")) {
+      var salir = document.createElement("a");
+      salir.id = "enlaceCerrarSesionMenu";
+      salir.href = "#";
+      salir.textContent = "Cerrar sesión";
+      salir.addEventListener("click", function (ev) {
+        ev.preventDefault();
+        llamarApi("logout.php", {}).then(function () {
+          location.replace(document.body.id === "pagina-inicio" ? "paginas/login.html" : "login.html");
+        });
+      });
+      menu.appendChild(salir);
+    }
   });
 }
+
+document.addEventListener("DOMContentLoaded", function () {
+  actualizarMenuSesion();
+  switch (document.body.id) {
+    case "pagina-inicio": iniciarInicio(); break;
+    case "pagina-registro": iniciarRegistro(); break;
+    case "pagina-login": iniciarLogin(); break;
+    case "pagina-recuperar": iniciarRecuperar(); break;
+    case "pagina-perfil": iniciarPerfil(); break;
+  }
+});
 
 document.addEventListener("DOMContentLoaded", function () {
   switch (document.body.id) {
