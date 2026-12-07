@@ -8,7 +8,7 @@ Aplicación web que permite a los usuarios registrar sus entregas de material re
 ## Tecnologías
 
 - Front End: HTML5, CSS3, JavaScript, jQuery y Bootstrap 5.
-- Back End: PHP (mysqli, consultas preparadas, sesiones).
+- Back End: PHP (mysql, consultas preparadas, sesiones).
 - Base de datos: MySQL / MariaDB.
 - Entorno de ejecución: XAMPP (Apache + MySQL).
 
