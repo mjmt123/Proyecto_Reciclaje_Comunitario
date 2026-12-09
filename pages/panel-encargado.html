@@ -28,25 +28,37 @@
   <main class="container py-4">
     <h1>Panel del encargado</h1>
     <p class="text-muted">Confirma las entregas que las personas hicieron en tu centro.</p>
-    <div class="row">
-      <div class="col-md-6 mb-3">
-        <label for="centro" class="form-label">Centro</label>
-        <select id="centro" class="form-select"></select>
-      </div>
-    </div>
-    <p id="resumen" class="fw-bold" aria-live="polite"></p>
     <div id="mensaje"></div>
-    <div class="table-responsive">
-      <table class="table table-hover align-middle bg-white">
-        <thead class="table-light">
-          <tr><th>Fecha</th><th>Persona</th><th>Material</th><th>Cantidad</th><th>Estado</th></tr>
-        </thead>
-        <tbody id="tabla"></tbody>
-      </table>
+    <div id="panel">
+      <div class="row">
+        <div class="col-md-6 mb-3">
+          <label for="centro" class="form-label">Centro</label>
+          <select id="centro" class="form-select"></select>
+        </div>
+        <div class="col-md-4 mb-3">
+          <label for="fEstado" class="form-label">Mostrar</label>
+          <select id="fEstado" class="form-select">
+            <option value="">Todas las entregas</option>
+            <option value="Pendiente">Solo pendientes</option>
+            <option value="Confirmada">Solo confirmadas</option>
+          </select>
+        </div>
+      </div>
+      <p id="resumen" class="fw-bold" aria-live="polite"></p>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle bg-white">
+          <thead class="table-light">
+            <tr><th>Fecha</th><th>Persona</th><th>Material</th><th>Cantidad</th><th>Puntos</th><th>Estado</th></tr>
+          </thead>
+          <tbody id="tabla"></tbody>
+        </table>
+      </div>
     </div>
   </main>
   <footer class="pie">Proyecto SC-502, Universidad Fidelitas</footer>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="../js/usuarios.js"></script>
   <script src="../js/centros.js"></script>
 </body>
 </html>
