@@ -17,6 +17,8 @@
         <a href="historial-entregas.html">Historial</a>
         <a href="mis-puntos.html">Mis puntos</a>
         <a href="catalogo-recompensas.html">Recompensas</a>
+        <a href="centros.html">Centros</a>
+        <a href="rutas.html">Rutas</a>
         <a href="editar-perfil.html">Mi perfil</a>
         <a href="login.html">Ingresar</a>
         <a href="registro.html">Registrarse</a>
@@ -29,7 +31,7 @@
     <div id="mensaje"></div>
     <div class="row g-4">
       <section class="col-md-7">
-        <form id="formEntrega" class="card card-body" action="#" method="post">
+        <form id="formEntrega" class="card card-body" action="#" method="post" novalidate>
           <div class="mb-3">
             <label for="material" class="form-label">Tipo de material</label>
             <select id="material" class="form-select" required></select>
@@ -45,8 +47,9 @@
             </div>
           </div>
           <div class="mb-3">
-            <label for="centro" class="form-label">Centro de copiado</label>
+            <label for="centro" class="form-label">Centro de acopio</label>
             <select id="centro" class="form-select" required></select>
+            <div class="form-text">Solo se muestran los centros que reciben el material elegido.</div>
           </div>
           <div class="mb-3">
             <label for="notas" class="form-label">Notas (opcional)</label>
@@ -56,13 +59,14 @@
             <input class="form-check-input" type="checkbox" id="confirmo">
             <label class="form-check-label" for="confirmo">Confirmo que los datos son correctos</label>
           </div>
-          <button type="button" id="btnRegistrar" class="btn btn-primary">Registrar entrega</button>
+          <button type="submit" id="btnRegistrar" class="btn btn-primary">Registrar entrega</button>
         </form>
       </section>
       <aside class="col-md-5">
         <div class="card card-body puntos">
-          <h2 class="h5">Puntos de esta entrega</h2>
+          <h2 class="h5">Puntos estimados</h2>
           <p class="numero" id="vistaPuntos">0</p>
+          <p class="small">Se suman a tu saldo cuando el encargado del centro confirma la entrega.</p>
           <ul id="tarifas" class="lista-simple"></ul>
         </div>
       </aside>
@@ -70,6 +74,8 @@
   </main>
   <footer class="pie">Proyecto SC-502, Universidad Fidelitas</footer>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="../js/usuarios.js"></script>
   <script src="../js/reciclaje.js"></script>
 </body>
 </html>
