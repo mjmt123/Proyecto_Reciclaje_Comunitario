@@ -488,8 +488,7 @@ if (rutaActual === "login.html" || rutaActual === "registro.html") {
       salir.addEventListener("click", function (ev) {
         ev.preventDefault();
         llamarApi("logout.php", {}).then(function () {
-          location.replace(document.body.id === "pagina-inicio" ? "paginas/login.html" : "login.html");
-        });
+location.replace(document.body.id === "pagina-inicio" ? "pages/login.html" : "login.html");        });
       });
       menu.appendChild(salir);
     }
