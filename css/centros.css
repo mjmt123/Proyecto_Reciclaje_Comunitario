@@ -5,3 +5,4 @@
   border-radius: 999px; padding: .1rem .7rem; font-size: .82rem; margin: 0 .3rem .3rem 0;
 }
 .etiqueta--ok { background: #d6ecd0; font-weight: 700; }
+.etiqueta--pendiente { background: #fff3cd; color: #664d03; }

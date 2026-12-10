@@ -11,3 +11,6 @@ section .lista-simple li { border-bottom: 1px solid var(--borde); padding: .6rem
 .progreso { height: 12px; background: var(--verde-100); border-radius: 999px; overflow: hidden; margin: .5rem 0; }
 .progreso div { height: 100%; width: 0; background: var(--verde-700); }
 .codigo { font-family: monospace; font-size: 1.6rem; font-weight: 700; letter-spacing: .1em; }
+.estado { display: inline-block; border-radius: 999px; padding: .1rem .7rem; font-size: .85rem; font-weight: 600; }
+.estado--pendiente { background: #fff3cd; color: #664d03; }
+.codigo-chico { font-family: monospace; font-weight: 700; letter-spacing: .05em; }
