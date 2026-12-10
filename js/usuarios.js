@@ -397,6 +397,7 @@ function iniciarPerfil() {
 
 /* ---------- Actualizar barra de navegación y proteger páginas ---------- */
 function actualizarMenuSesion() {
+  
   var menu = document.querySelector("header.encabezado nav.menu");
   var paginasPrivadas = [
     "registrar-entrega.html",
@@ -410,6 +411,34 @@ function actualizarMenuSesion() {
   llamarApi("sesion.php").then(function (r) {
     var logueado = r && r.ok && r.usuario;
 var rolActual = logueado && r.usuario.rol ? r.usuario.rol : "";
+if (rolActual === "administrador" && menu && rutaActual === "editar-perfil.html") {
+      menu.innerHTML =
+        '<a href="admin-dashboard.html">Dashboard</a>' +
+        '<a href="admin-usuarios.html">Usuarios</a>' +
+        '<a href="admin-materiales.html">Materiales</a>' +
+        '<a href="admin-recompensas.html">Recompensas</a>' +
+        '<a href="admin-reportes.html">Reportes</a>' +
+        '<a href="editar-perfil.html" aria-current="page">Mi perfil</a>' +
+        '<a href="#" id="enlaceCerrarSesionMenu">Cerrar sesión</a>';
+
+      var btnCerrarAdmin = document.getElementById("enlaceCerrarSesionMenu");
+      if (btnCerrarAdmin) {
+        btnCerrarAdmin.addEventListener("click", function (ev) {
+          ev.preventDefault();
+          llamarApi("logout.php").finally(function () {
+            window.location.href = "login.html";
+          });
+        });
+      }
+    }
+
+  else if (rolActual === "administrador" && menu && !document.getElementById("enlaceAdminMenu")) {      
+    var enlaceAdmin = document.createElement("a");
+      enlaceAdmin.id = "enlaceAdminMenu";
+      enlaceAdmin.href = document.body.id === "pagina-inicio" ? "pages/admin-dashboard.html" : "admin-dashboard.html";
+      enlaceAdmin.textContent = "Administración";
+      menu.insertBefore(enlaceAdmin, menu.firstChild);
+    }
     if (rutaActual === "centros.html" && rolActual !== "encargado" && rolActual !== "administrador") {
       var botonesCentros = document.querySelectorAll("main a, main button");
       for (var b = 0; b < botonesCentros.length; b++) {
@@ -437,7 +466,10 @@ var rolActual = logueado && r.usuario.rol ? r.usuario.rol : "";
       }
       return;
     }
-
+if (rutaActual === "login.html" || rutaActual === "registro.html") {
+  location.replace(rolActual === "administrador" ? "admin-dashboard.html" : (rolActual === "encargado" ? "panel-encargado.html" : "mis-puntos.html"));
+  return;
+}
     if (!menu) {
       return;
     }
@@ -475,12 +507,4 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 });
 
-document.addEventListener("DOMContentLoaded", function () {
-  switch (document.body.id) {
-    case "pagina-inicio": iniciarInicio(); break;
-    case "pagina-registro": iniciarRegistro(); break;
-    case "pagina-login": iniciarLogin(); break;
-    case "pagina-recuperar": iniciarRecuperar(); break;
-    case "pagina-perfil": iniciarPerfil(); break;
-  }
-});
+

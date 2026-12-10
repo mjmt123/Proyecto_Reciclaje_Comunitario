@@ -17,6 +17,8 @@
         <a href="historial-entregas.html" aria-current="page">Historial</a>
         <a href="mis-puntos.html">Mis puntos</a>
         <a href="catalogo-recompensas.html">Recompensas</a>
+        <a href="centros.html">Centros</a>
+        <a href="rutas.html">Rutas</a>
         <a href="editar-perfil.html">Mi perfil</a>
         <a href="login.html">Ingresar</a>
         <a href="registro.html">Registrarse</a>
@@ -31,12 +33,22 @@
         <label for="fMaterial" class="form-label">Filtrar por material</label>
         <select id="fMaterial" class="form-select"></select>
       </div>
+      <div class="col-sm-6 col-md-4">
+        <label for="fEstado" class="form-label">Filtrar por estado</label>
+        <select id="fEstado" class="form-select">
+          <option value="">Todos</option>
+          <option value="Pendiente">Pendientes de confirmar</option>
+          <option value="Confirmada">Confirmadas</option>
+        </select>
+      </div>
     </div>
     <div id="resumen"></div>
     <section id="lista" class="row g-3"></section>
   </main>
   <footer class="pie">Proyecto SC-502, Universidad Fidelitas</footer>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="../js/usuarios.js"></script>
   <script src="../js/reciclaje.js"></script>
 </body>
 </html>

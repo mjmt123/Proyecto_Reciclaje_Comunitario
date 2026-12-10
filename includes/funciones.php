@@ -56,3 +56,48 @@ function validarRol($rol)
     }
     return $usuario;
 }
+
+// SESIÓN VIGENTE (módulos de reciclaje y centros)
+// Devuelve el usuario en sesión con su rol y estado ACTUALES en la base de datos
+// (si el administrador cambió el rol o desactivó la cuenta, se nota de inmediato).
+// Devuelve null si no hay sesión o la cuenta ya no está activa.
+function usuarioVigente($conn)
+{
+    $sesion = usuario_actual();
+    if ($sesion === null) {
+        return null;
+    }
+    $filas = consultar($conn, "SELECT u.id, u.nombre, u.correo, u.activo, r.nombre AS rol
+                               FROM usuarios u INNER JOIN roles r ON r.id = u.rol_id
+                               WHERE u.id = ?", "i", array($sesion["id"]));
+    if (count($filas) === 0 || (int)$filas[0]["activo"] !== 1) {
+        cerrar_sesion_usuario();
+        return null;
+    }
+    return array(
+        "id"     => (int)$filas[0]["id"],
+        "nombre" => $filas[0]["nombre"],
+        "correo" => $filas[0]["correo"],
+        "rol"    => $filas[0]["rol"]
+    );
+}
+
+// Corta la petición si no hay sesión; sirve para cualquier rol
+function validarSesion($conn)
+{
+    $usuario = usuarioVigente($conn);
+    if ($usuario === null) {
+        responder(false, "Tu sesión expiró. Inicia sesión de nuevo.", array("sesion" => false));
+    }
+    return $usuario;
+}
+
+// Igual que validarSesion, pero además exige que el rol esté en la lista
+function validarRoles($conn, $roles)
+{
+    $usuario = validarSesion($conn);
+    if (!in_array($usuario["rol"], $roles, true)) {
+        throw new Exception("No tienes permiso para realizar esta acción.");
+    }
+    return $usuario;
+}
