@@ -24,6 +24,25 @@
   <main class="container py-4" id="contenido">
     <h1>Gestión de usuarios</h1>
     <p class="text-muted">Activa o desactiva cuentas y cambia el rol de cada persona.</p>
+    <div class="row g-2 align-items-center mb-4">
+  <div class="col-md-6 col-lg-5">
+    <input
+      type="search"
+      id="buscarCorreoUsuario"
+      class="form-control"
+      placeholder="Buscar por correo electrónico..."
+      aria-label="Buscar usuario por correo electrónico"
+    >
+  </div>
+  <div class="col-auto">
+    <button type="button" id="limpiarBusquedaUsuario" class="btn btn-outline-secondary">
+      Limpiar
+    </button>
+  </div>
+  <div class="col-12">
+    <small id="contadorUsuarios" class="text-muted"></small>
+  </div>
+</div>
     <div id="mensaje"></div>
     <section id="listaUsuarios" class="row g-3"></section>
   </main>
