@@ -32,22 +32,36 @@ Aplicación web que permite a los usuarios registrar sus entregas de material re
 4. Colocar el proyecto dentro de `C:\xampp\htdocs\`, de modo que quede en `C:\xampp\htdocs\Proyecto_Reciclaje_Comunitario`.
    - Si el repositorio está en otra carpeta, se puede enlazar sin copiar con el CMD:
      `mklink /J C:\xampp\htdocs\Proyecto_Reciclaje_Comunitario C:\Proyecto_Reciclaje_Comunitario`
-5. Abrir **phpMyAdmin** en `http://localhost/phpmyadmin`.
-6. Ir a la pestaña **Importar**, elegir el archivo `database/script.sql` y presionar **Importar**. Esto crea la base de datos `reciclaje_comunitario` con sus tablas y datos de prueba.
-7. Revisar `config/db.php`. Por defecto XAMPP usa usuario `root` sin contraseña, que es lo que trae el archivo. Si la instalación tiene otra contraseña, cambiarla ahí.
+5. Abrir mysql workbench
+6. Ir a la pestaña file/Open sql script e importar el script en la carpeta database
+7. Correr para crear la base 
 8. Abrir en el navegador: `http://localhost/Proyecto_Reciclaje_Comunitario/index.html`
 
-> Las páginas deben abrirse siempre desde `http://localhost/...`. Si se abren con doble clic (`file://`), el PHP no se ejecuta y no cargan los datos.
-
 ## Usuarios de prueba
+Administrador — Ana Mora:
 
-La contraseña de todos es `Reciclaje123`.
+Correo: ana.mora@ejemplo.com 
+Contraseña: Reciclaje123
 
-| Correo | Rol | Entra a |
-|---|---|---|
-| ana.mora@ejemplo.com | Administrador | Panel de administración |
-| luis.vargas@ejemplo.com | Encargado de centro | Panel del encargado |
-| marta.rojas@ejemplo.com | Usuario | Mis puntos |
+Encargado — Luis Vargas:
+Correo: luis.vargas@ejemplo.com
+Contraseña: Reciclaje123
+
+Usuario — Marta Rojas:
+Correo: marta.rojas@ejemplo.com
+Contraseña: Reciclaje123
+
+Usuario (inactivo) — Carlos Pérez:
+Correo: carlos.perez@ejemplo.com
+Contraseña: Reciclaje123
+
+Usuario — Sofía Jiménez:
+Correo: sofia.jimenez@ejemplo.com
+Contraseña: Reciclaje123
+
+Encargado (inactivo) — Diego Castro:
+Correo: diego.castro@ejemplo.com
+Contraseña: Reciclaje123
 
 ## Módulo de administración (solo rol administrador)
 
